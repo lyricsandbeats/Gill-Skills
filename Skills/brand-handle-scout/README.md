@@ -10,20 +10,28 @@ A portable, pure-Markdown Agent Skill (`SKILL.md`) that turns any compatible LLM
 
 ## Install
 
+Use `skills@latest` so the CLI automatically skips project-only targets (like PromptScript) during global installs:
+
 ```bash
-# Global install via npx skills
+# Global install via npx skills (interactive agent picker)
 npx skills@latest add lyricsandbeats/gill-skills --skill brand-handle-scout -g
+
+# Bypass agent auto-detection (install to universal ~/.agents/skills/)
+npx skills@latest add lyricsandbeats/gill-skills --skill brand-handle-scout -g -a universal
 
 # Project-only install (current repo)
 npx skills@latest add lyricsandbeats/gill-skills --skill brand-handle-scout
 
 # Target specific agents non-interactively
-npx skills@latest add lyricsandbeats/gill-skills --skill brand-handle-scout -g --agent claude-code --agent codex
+npx skills@latest add lyricsandbeats/gill-skills --skill brand-handle-scout -g -a claude-code -a codex
 ```
+
+> **Note on PromptScript:** If you see a `PromptScript does not support global skill installation` warning, your terminal ran a cached CLI older than `v1.7.5`. Re-run with `npx --yes skills@latest ...` to force the latest version, pass `-a universal`, or target your agents explicitly.
 
 ## How It Works
 
 ### 1. Intake & Selectable Platform Checklist
+
 When invoked, the skill asks for a quick pitch, vibe, and which platforms you want to target:
 
 * **Core Social (pre-selected by default):** Instagram, TikTok, X / Twitter, YouTube
@@ -32,18 +40,22 @@ When invoked, the skill asks for a quick pitch, vibe, and which platforms you wa
 * **Custom Platforms:** Add any additional URL templates on the fly (e.g., `twitch.tv/<handle>`)
 
 **Smart constraints applied automatically:**
+
 * Checking **X** enforces a strict **15-character limit** on all generated candidates for 1:1 handle parity.
 * Checking **Bluesky** flags that your `.com` domain can be verified directly as your `@yourdomain.com` handle.
 * Checking **Threads** accounts for Instagram handle mirroring.
 
 ### 2. Collision-Filtered Brainstorming
+
 Generates 10–15 non-generic candidates grouped by angle (action-verb, archival/spatial, compound brandables), pre-filtered against direct App Store/web collisions and awkward phonetics.
 
 ### 3. Live Availability Verification
+
 * **In CLI Agents:** Queries public RDAP (`rdap.verisign.com` / `rdap.org`) or the Porkbun API via `curl`, and probes your selected social platforms—returning a compact green/red Markdown matrix. Login-walled or bot-protected platforms (such as Instagram or X) are flagged honestly as `VERIFY_MANUALLY` instead of false positives.
 * **In Chat Environments:** Performs web collision checks and outputs a clean, one-per-line bulk-search list (ready for Porkbun Bulk Search or Namecheap Beast Mode) plus direct handle-check links.
 
 ### 4. Gated Execution (Human-in-the-Loop)
+
 Nothing is purchased or registered without your explicit sign-off. Once you pick a winner, the agent generates a ready-to-use launch packet (project email format, bio, display name, signup URLs) and, if configured in a local CLI setup, can run a Porkbun `dryRun: true` cost preview or assist with browser setup paused at CAPTCHA/2FA.
 
 ## Usage Examples

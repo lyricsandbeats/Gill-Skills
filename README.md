@@ -4,7 +4,7 @@ A personal collection of portable, pure-Markdown [Agent Skills](https://skills.s
 
 ## Quick Install (`npx skills`)
 
-Use the open Agent Skills CLI to browse and install skills from this repository.
+Use `skills@latest` so the CLI automatically skips project-only targets (like PromptScript) during global installs.
 
 * **Interactive Picker (choose skills + target agents):**
   ```bash
@@ -14,6 +14,11 @@ Use the open Agent Skills CLI to browse and install skills from this repository.
 * **Install a specific skill directly:**
   ```bash
   npx skills@latest add lyricsandbeats/gill-skills --skill brand-handle-scout -g
+  ```
+
+* **Bypass agent auto-detection (install to universal `~/.agents/skills/`):**
+  ```bash
+  npx skills@latest add lyricsandbeats/gill-skills -g -a universal
   ```
 
 * **Install all skills in this repo:**
@@ -27,6 +32,8 @@ Use the open Agent Skills CLI to browse and install skills from this repository.
   ```
 
 *(Drop `-g` for a project-only install in your current repo. In Claude Code, run `/reload-skills` if you install a skill during an active session.)*
+
+> **Note on PromptScript:** If you see a `PromptScript does not support global skill installation` warning, your terminal ran a cached CLI older than `v1.7.5`. Re-run with `npx --yes skills@latest ...` to force the latest version, pass `-a universal`, or target specific agents explicitly (e.g., `-a claude-code -a codex`).
 
 ---
 
@@ -42,13 +49,13 @@ Use the open Agent Skills CLI to browse and install skills from this repository.
 
 ```bash
 # List installed global skills
-npx skills list -g
+npx skills@latest list -g
 
 # Pull the latest updates for all installed skills
-npx skills update
+npx skills@latest update
 
 # Remove a specific skill
-npx skills remove brand-handle-scout
+npx skills@latest remove brand-handle-scout
 ```
 
 ---
