@@ -41,7 +41,7 @@ Use `skills@latest` so the CLI automatically skips project-only targets (like Pr
 
 | Skill | Description | Docs |
 | :--- | :--- | :--- |
-| **`brand-handle-scout`** | Brainstorm non-generic project names, check standard-priced `.com` availability, verify handle parity across a selectable social platform checklist, and prepare gated launch packets. | [README](./skills/brand-handle-scout/README.md) · [SKILL.md](./skills/brand-handle-scout/SKILL.md) |
+| **`brand-handle-scout`** | Brainstorm non-generic project names, check standard-priced `.com` availability, detect iOS App Store title collisions via Apple's iTunes Search API, verify handle parity across a selectable social platform checklist, and prepare gated launch packets. | [README](./skills/brand-handle-scout/README.md) · [SKILL.md](./skills/brand-handle-scout/SKILL.md) |
 
 ---
 
