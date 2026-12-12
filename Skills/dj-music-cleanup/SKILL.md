@@ -36,3 +36,7 @@ Check results.json against the approved plan. Independently verify embedded arti
 ### Script Editor fallback on Mac
 
 If the command line cannot reach the running Music app (such as -10827), use the native Script Editor with user-authorized AppleScript when available. Do not run concurrent copies. In a new document test the first track of the named playlist with a short timeout. Use the same bounded playlist and exact-path checks. The helper's inventory calls music(body) and change(cfg, rows) returns a batch body. For the UI route, wrap each body in tell application "Music" inside with timeout of 12 seconds. Keep the same checksum, backup, ID and readback checks. Transfer only approved data as escaped literals. Prove one edit on the first pending row, verify disk tags, then process the rest in groups of at most ten. Never run the original whole-library date query. If access is unavailable, keep the plan pending. Do not claim a successful write based on compilation.
+
+## Agent compatibility
+
+Use the host's own browsing, file and approval controls. Treat the skill folder as read-only. In hosted chat without local Music access, use uploaded exports and produce a review only. Never request audio uploads or claim cloud execution changed a local library. For local writes use Python 3.11+ and macOS Music. If asked for installation help, scripts/install.py offers a target menu. Claude app uses manual ZIP upload. Gemini refers to Gemini CLI.

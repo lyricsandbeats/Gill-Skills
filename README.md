@@ -50,7 +50,7 @@ Use `skills@latest` so the CLI automatically skips project-only targets (like Pr
 npx skills@latest add lyricsandbeats/Gill-Skills --skill dj-music-cleanup -g
 ```
 
-Start with “Use $dj-music-cleanup setup.” Live editing requires macOS, Apple Music and Python 3.11+. You can also review an exported track list.
+For Claude ZIP upload, Claude Code, Gemini CLI, Antigravity and other targets, use the [multi-agent installer](./Skills/dj-music-cleanup/README.md#choose-your-agents). Start with “Use $dj-music-cleanup setup.” Live editing requires macOS, Apple Music and Python 3.11+. You can also review an exported track list.
 
 ---
 

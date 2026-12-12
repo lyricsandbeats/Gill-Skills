@@ -2,6 +2,22 @@
 
 Review new DJ downloads, clean up artist and title tags, and check genres before applying changes to Apple Music on macOS. The skill works with an AI agent that can read local files and run Python. Online research uses the agent’s browsing tools.
 
+
+## Choose your agents
+
+From the repository root, run the offline installer with Python 3.11 or newer.
+
+```sh
+python3 Skills/dj-music-cleanup/scripts/install.py
+```
+
+Select one or more numbers, or pass names directly. For example, `python3 Skills/dj-music-cleanup/scripts/install.py claude-code gemini-cli antigravity codex` installs for those four local agents. Other choices include Antigravity CLI, Cursor, GitHub Copilot, OpenCode and Goose.
+
+- Use `--dry-run` to see destinations. The default scope is your user account. Add `--project /path/to/project` for project scope. Agents sharing a directory use a single copy. Existing destinations are never overwritten.
+- Choose `claude` for Claude web or desktop. Upload the resulting `dj-music-cleanup.zip` from the current directory in Claude’s Skills settings. Review the bundled preferences before uploading. No upload is automatic.
+- Start a new session and ask “Use dj-music-cleanup setup.” Local Music changes require a Mac with approved access. Hosted chat can review exported lists. Gemini support targets Gemini CLI.
+- The portable Agent Skills folder contains SKILL.md, preferences and scripts. Installation copies these files only. It does not edit music or grant permissions.
+
 ## Install from Gill Skills
 
 ```bash
