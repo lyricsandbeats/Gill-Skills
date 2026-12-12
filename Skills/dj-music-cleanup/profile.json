@@ -1,0 +1,10 @@
+{
+  "folder": "",
+  "playlist": "Recently Added",
+  "sources": ["Beatport", "Bandcamp", "SoundCloud", "DJ Pool", "Official artist or label"],
+  "instructions": [],
+  "genre_map": {},
+  "original_mix_genres": [],
+  "exclude_full_albums": true,
+  "batch_size": 8
+}

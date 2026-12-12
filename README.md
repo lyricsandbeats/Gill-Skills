@@ -1,6 +1,6 @@
 # Gill Skills (`gill-skills`)
 
-A personal collection of portable, pure-Markdown [Agent Skills](https://skills.sh) (`SKILL.md`) built to work across CLI agents (**Claude Code, Goose, Codex, OpenCode, Gemini CLI, Cursor**, and others) as well as chat environments.
+A personal collection of Markdown-based [Agent Skills](https://skills.sh) (`SKILL.md`) built to work across CLI agents (**Claude Code, Goose, Codex, OpenCode, Gemini CLI, Cursor**, and others) as well as chat environments.
 
 ## Quick Install (`npx skills`)
 
@@ -41,7 +41,16 @@ Use `skills@latest` so the CLI automatically skips project-only targets (like Pr
 
 | Skill | Description | Docs |
 | :--- | :--- | :--- |
-| **`brand-handle-scout`** | Brainstorm non-generic project names, check standard-priced `.com` availability, detect iOS App Store title collisions via Apple's iTunes Search API, verify handle parity across a selectable social platform checklist, and prepare gated launch packets. | [README](./skills/brand-handle-scout/README.md) · [SKILL.md](./skills/brand-handle-scout/SKILL.md) |
+| **`brand-handle-scout`** | Brainstorm non-generic project names, check standard-priced `.com` availability, detect iOS App Store title collisions via Apple's iTunes Search API, verify handle parity across a selectable social platform checklist, and prepare gated launch packets. | [README](./Skills/brand-handle-scout/README.md) · [SKILL.md](./Skills/brand-handle-scout/SKILL.md) |
+| **`dj-music-cleanup`** | Review DJ imports, clean up credits and mix names, research genres and apply approved tags in Apple Music on macOS. | [README](./Skills/dj-music-cleanup/README.md) · [SKILL.md](./Skills/dj-music-cleanup/SKILL.md) |
+
+### Install DJ Music Cleanup
+
+```bash
+npx skills@latest add lyricsandbeats/Gill-Skills --skill dj-music-cleanup -g
+```
+
+Start with “Use $dj-music-cleanup setup.” Live editing requires macOS, Apple Music and Python 3.11+. You can also review an exported track list.
 
 ---
 
@@ -65,7 +74,8 @@ npx skills@latest remove brand-handle-scout
 ```text
 gill-skills/
 ├── README.md
-└── skills/
+└── Skills/
+    ├── dj-music-cleanup/  # Instructions, preferences and Apple Music helper
     └── brand-handle-scout/
         ├── SKILL.md     # Core Agent Skill instructions and workflow
         └── README.md    # Detailed usage, examples, and optional API/MCP setup
@@ -73,7 +83,7 @@ gill-skills/
 
 ## Adding a New Skill
 
-1. Create a new folder under `skills/<skill-name>/`.
+1. Create a new folder under `Skills/<skill-name>/`.
 2. Add a `SKILL.md` file with valid `name` and `description` YAML frontmatter.
 3. *(Optional)* Add a skill-specific `README.md` inside that folder for extra setup notes or examples.
 4. Add a row to the **Available Skills** table above and push to `main`.
