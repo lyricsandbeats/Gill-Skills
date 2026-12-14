@@ -8,7 +8,7 @@ TARGETS = {'claude':None, 'claude-code':'.claude', 'gemini-cli':'.gemini',
            'antigravity':'.gemini/config', 'antigravity-cli':'.gemini/config',
            'codex':'.agents', 'cursor':'.cursor', 'github-copilot':'.copilot',
            'opencode':'.config/opencode', 'goose':'.config/goose'}
-FILES = ['SKILL.md','profile.json','scripts/dj.py','scripts/install.py','agents/openai.yaml']
+FILES = ['SKILL.md','profile.json','scripts/dj.py','scripts/rekordbox.py','scripts/install.py','agents/openai.yaml']
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

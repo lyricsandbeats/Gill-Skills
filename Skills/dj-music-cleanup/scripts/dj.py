@@ -74,6 +74,9 @@ def save(path,obj):
     with open(path,'x',encoding='utf8') as f:json.dump(obj,f,ensure_ascii=False,indent=2)
 def main(args):
     cmd,*a=args
+    if cmd == "rekordbox":
+        import rekordbox
+        return rekordbox.main(a)
     if cmd=='setup':
         cfg=json.load(open(a[0] if a else ROOT/'profile.json'))
         require(cfg['folder'] and cfg['sources'] and cfg['playlist'],'Choose folder, sources and playlist')
