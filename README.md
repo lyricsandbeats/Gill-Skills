@@ -42,7 +42,7 @@ Use `skills@latest` so the CLI automatically skips project-only targets (like Pr
 | Skill | Description | Docs |
 | :--- | :--- | :--- |
 | **`brand-handle-scout`** | Brainstorm non-generic project names, check standard-priced `.com` availability, detect iOS App Store title collisions via Apple's iTunes Search API, verify handle parity across a selectable social platform checklist, and prepare gated launch packets. | [README](./Skills/brand-handle-scout/README.md) · [SKILL.md](./Skills/brand-handle-scout/SKILL.md) |
-| **`dj-music-cleanup`** | Review DJ imports, clean up credits and mix names, research genres and apply approved tags in Apple Music on macOS. | [README](./Skills/dj-music-cleanup/README.md) · [SKILL.md](./Skills/dj-music-cleanup/SKILL.md) |
+| **`dj-music-cleanup`** | Organize Rekordbox playlists from XML, review DJ imports, clean up credits and mix names, research genres and apply approved tags in Apple Music on macOS. | [README](./Skills/dj-music-cleanup/README.md) · [SKILL.md](./Skills/dj-music-cleanup/SKILL.md) |
 
 ### Install DJ Music Cleanup
 
@@ -50,7 +50,7 @@ Use `skills@latest` so the CLI automatically skips project-only targets (like Pr
 npx skills@latest add lyricsandbeats/Gill-Skills --skill dj-music-cleanup -g
 ```
 
-For Claude ZIP upload, Claude Code, Gemini CLI, Antigravity and other targets, use the [multi-agent installer](./Skills/dj-music-cleanup/README.md#choose-your-agents). Start with “Use $dj-music-cleanup setup.” Live editing requires macOS, Apple Music and Python 3.11+. You can also review an exported track list.
+For Claude ZIP upload, Claude Code, Gemini CLI, Antigravity and other targets, use the [multi-agent installer](./Skills/dj-music-cleanup/README.md#choose-your-agents). Start with “Use $dj-music-cleanup setup.” Live Apple Music editing requires macOS, Apple Music and Python 3.11+. You can also review an exported track list.
 
 ---
 

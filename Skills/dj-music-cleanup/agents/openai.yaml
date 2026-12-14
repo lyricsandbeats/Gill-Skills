@@ -1,4 +1,4 @@
 interface:
   display_name: "DJ Music Cleanup"
-  short_description: "Review DJ metadata and apply approved Apple Music tags"
+  short_description: "Review Apple Music tags and organize Rekordbox playlists"
   default_prompt: "Use $dj-music-cleanup to review my recent music imports and preview tag changes."
