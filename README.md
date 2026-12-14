@@ -54,18 +54,25 @@ For Claude ZIP upload, Claude Code, Gemini CLI, Antigravity and other targets, u
 
 ---
 
-## Managing Installed Skills
+## Update Gill Skills
 
-```bash
-# List installed global skills
-npx skills@latest list -g
+Use Node.js 22.20 or newer. Run these commands with Git and npm available.
 
-# Pull the latest updates for all installed skills
-npx skills@latest update
+```sh
+# Check installed global Gill skills
+npx github:lyricsandbeats/Gill-Skills check
 
-# Remove a specific skill
-npx skills@latest remove brand-handle-scout
+# Update installed global Gill skills
+npx github:lyricsandbeats/Gill-Skills update
+
+# Update a single Gill skill
+npx github:lyricsandbeats/Gill-Skills update dj-music-cleanup
+
+# Update one project installation from its project root
+npx github:lyricsandbeats/Gill-Skills update brand-handle-scout --project
 ```
+
+The command targets installations tracked by the skills CLI under this GitHub repository. Use the installed name for renamed skills. Manual ZIP uploads and copies use their original installation method. Checks run on demand. A check can return exit code 1 when updates are available, local changes are detected, or an error occurs. Read the printed result.
 
 ---
 

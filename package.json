@@ -1,0 +1,11 @@
+{
+  "name": "gill-skills",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check or update installed skills from lyricsandbeats/Gill-Skills only",
+  "bin": { "gill-skills": "bin/gill-skills.cjs" },
+  "files": ["bin/gill-skills.cjs"],
+  "engines": { "node": ">=22.20.0" },
+  "dependencies": { "skills": "1.10.1" },
+  "scripts": { "test": "node --test tests/update.test.cjs" }
+}
