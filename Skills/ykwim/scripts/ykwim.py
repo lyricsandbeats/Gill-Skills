@@ -700,6 +700,77 @@ def cmd_mine(args: argparse.Namespace) -> int:
     return 0
 
 
+def build_hook_payload(harness: str, cwd: Path) -> dict:
+    cfg = load_effective_config(cwd)
+    if not cfg["enabled"]:
+        return {}
+
+    rendered = render_context(cwd).strip()
+    tracked_note = (
+        " Project `.ykwim/meanings.md` is git-tracked shared: ALWAYS ask confirmation before editing project meanings."
+        if cfg["project_tracked_shared"]
+        else ""
+    )
+    directive = (
+        f"YKWIM is active (mode: {cfg['capture_mode']}). "
+        "Watch for user corrections of misunderstandings during this session. "
+        "Always finish the user's task first; capture durable corrections per the `ykwim` skill "
+        "(auto-save + 1-line undoable notice for clear durable rules; ask 1-line yes/no for ambiguous ones)."
+        f"{tracked_note}"
+    )
+    text = f"{rendered}\n\n{directive}" if rendered else directive
+
+    if harness == "claude-code":
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "additionalContext": text,
+            }
+        }
+    return {
+        "injectSteps": [
+            {
+                "systemMessage": {
+                    "systemMessage": text,
+                }
+            }
+        ]
+    }
+
+
+def _read_hook_stdin() -> dict:
+    if sys.stdin.isatty():
+        return {}
+    try:
+        raw = sys.stdin.read()
+    except OSError:
+        return {}
+    if not raw or not raw.strip():
+        return {}
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def cmd_hook(args: argparse.Namespace) -> int:
+    stdin_data = _read_hook_stdin()
+    if args.cwd:
+        cwd = Path(args.cwd)
+    elif isinstance(stdin_data.get("cwd"), str) and stdin_data["cwd"].strip():
+        cwd = Path(stdin_data["cwd"])
+    elif isinstance(stdin_data.get("workspacePaths"), list) and stdin_data["workspacePaths"]:
+        first_ws = stdin_data["workspacePaths"][0]
+        cwd = Path(first_ws) if isinstance(first_ws, str) and first_ws.strip() else Path.cwd()
+    else:
+        cwd = Path.cwd()
+
+    payload = build_hook_payload(args.harness, cwd)
+    print(json.dumps(payload))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ykwim", description="You Know What I Mean (YKWIM) local store CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -775,6 +846,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_mine.add_argument("--days", type=int, default=90, help="Only scan files modified within N days")
     p_mine.add_argument("--json", action="store_true", help="Output JSON")
     p_mine.set_defaults(func=cmd_mine)
+
+    p_hook = sub.add_parser("hook", help="Emit harness-compliant SessionStart hook JSON")
+    p_hook.add_argument("--harness", choices=("claude-code", "antigravity"), required=True)
+    p_hook.add_argument("--cwd", help="Optional explicit working directory override")
+    p_hook.set_defaults(func=cmd_hook)
 
     return parser
 
