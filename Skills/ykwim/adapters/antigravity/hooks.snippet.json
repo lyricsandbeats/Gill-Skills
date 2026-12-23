@@ -1,0 +1,11 @@
+{
+  "ykwim": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ~/.gemini/config/skills/ykwim/scripts/ykwim.py hook --harness antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}
