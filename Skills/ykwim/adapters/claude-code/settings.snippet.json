@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/skills/ykwim/scripts/ykwim.py hook --harness claude-code",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
