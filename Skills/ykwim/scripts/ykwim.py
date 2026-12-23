@@ -8,8 +8,10 @@ and optional <project-root>/.ykwim/.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -237,6 +239,279 @@ def _set_enabled(enabled: bool, scope: str, cwd: Path) -> Path:
     return target
 
 
+def _sanitize_field(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").replace("\r", " ").replace("\n", " ")).strip()
+
+
+def slugify(text: str) -> str:
+    cleaned = _sanitize_field(text).lower()
+    cleaned = re.sub(r"[^a-z0-9]+", "-", cleaned).strip("-")
+    return (cleaned[:48].rstrip("-")) or "meaning"
+
+
+def _strip_outer_quotes(text: str) -> str:
+    s = text.strip()
+    if len(s) >= 2 and ((s[0] == '"' and s[-1] == '"') or (s[0] == "'" and s[-1] == "'")):
+        return s[1:-1].replace('\\"', '"')
+    return s
+
+
+def _escape_trigger(text: str) -> str:
+    return _sanitize_field(text).replace('"', '\\"')
+
+
+def _normalize_category(category: str | None) -> str:
+    if not category:
+        return CATEGORIES[0]
+    norm = category.strip().lower()
+    for cat in CATEGORIES:
+        if cat.lower() == norm or norm in cat.lower():
+            return cat
+    return CATEGORIES[0]
+
+
+def parse_meanings(text: str) -> list[dict]:
+    entries: list[dict] = []
+    current_category = CATEGORIES[0]
+    current: dict | None = None
+
+    def flush() -> None:
+        nonlocal current
+        if current and current.get("id") and (current.get("trigger") or current.get("mean")):
+            current.setdefault("not_mean", "")
+            current.setdefault("updated", datetime.date.today().isoformat())
+            current.setdefault("source", "manual")
+            entries.append(current)
+        current = None
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("<!--"):
+            continue
+        if line.startswith("## "):
+            flush()
+            heading = line[3:].strip()
+            current_category = _normalize_category(heading)
+            continue
+        m_id = re.match(r"^-\s+\*\*id:\*\*\s+`?([a-zA-Z0-9._-]+)`?\s*$", line)
+        if m_id:
+            flush()
+            current = {
+                "id": m_id.group(1),
+                "category": current_category,
+                "trigger": "",
+                "mean": "",
+                "not_mean": "",
+                "updated": datetime.date.today().isoformat(),
+                "source": "manual",
+            }
+            continue
+        if current is None:
+            continue
+        m_trig = re.match(r"^-\s+\*\*When I say:\*\*\s+(.*)$", line)
+        if m_trig:
+            current["trigger"] = _strip_outer_quotes(m_trig.group(1))
+            continue
+        m_mean = re.match(r"^-\s+\*\*I mean:\*\*\s+(.*)$", line)
+        if m_mean:
+            current["mean"] = _sanitize_field(m_mean.group(1))
+            continue
+        m_not = re.match(r"^-\s+\*\*Not:\*\*\s+(.*)$", line)
+        if m_not:
+            current["not_mean"] = _sanitize_field(m_not.group(1))
+            continue
+        m_meta = re.match(r"^-\s+\*\*Updated:\*\*\s*([^|]+?)(?:\s*\|\s*\*\*Source:\*\*\s*(.+))?$", line)
+        if m_meta:
+            current["updated"] = m_meta.group(1).strip()
+            if m_meta.group(2):
+                current["source"] = m_meta.group(2).strip()
+            continue
+
+    flush()
+    return entries
+
+
+def serialize_meanings(entries: list[dict]) -> str:
+    by_cat: dict[str, list[dict]] = {cat: [] for cat in CATEGORIES}
+    for entry in entries:
+        cat = _normalize_category(entry.get("category"))
+        by_cat[cat].append(entry)
+
+    parts: list[str] = [
+        "# YKWIM Meanings",
+        "",
+        "<!-- Managed by YKWIM. Safe to edit by hand. -->",
+        "",
+    ]
+    for cat in CATEGORIES:
+        parts.append(f"## {cat}")
+        parts.append("")
+        for entry in by_cat[cat]:
+            parts.append(f"- **id:** `{entry['id']}`")
+            parts.append(f'  - **When I say:** "{_escape_trigger(entry["trigger"])}"')
+            parts.append(f"  - **I mean:** {_sanitize_field(entry['mean'])}")
+            not_mean = _sanitize_field(entry.get("not_mean", ""))
+            if not_mean:
+                parts.append(f"  - **Not:** {not_mean}")
+            updated = entry.get("updated") or datetime.date.today().isoformat()
+            source = _sanitize_field(entry.get("source") or "manual")
+            parts.append(f"  - **Updated:** {updated} | **Source:** {source}")
+            parts.append("")
+    return "\n".join(parts).rstrip() + "\n"
+
+
+def _store_dir_for(scope: str, cwd: Path, create: bool = False) -> Path | None:
+    if scope == "global":
+        target = resolve_global_dir()
+        if create:
+            target.mkdir(parents=True, exist_ok=True)
+        return target if (create or target.is_dir()) else None
+    project_root = find_project_root(cwd)
+    if project_root is None:
+        if not create:
+            return None
+        project_root = cwd.resolve()
+    target = project_root / ".ykwim"
+    if create:
+        target.mkdir(parents=True, exist_ok=True)
+    return target if (create or target.is_dir()) else None
+
+
+def _read_store_entries(store_dir: Path | None) -> list[dict]:
+    if not store_dir:
+        return []
+    path = store_dir / "meanings.md"
+    if not path.is_file():
+        return []
+    return parse_meanings(path.read_text(encoding="utf-8"))
+
+
+def _write_store_entries(store_dir: Path, entries: list[dict]) -> None:
+    _atomic_write(store_dir / "meanings.md", serialize_meanings(entries))
+
+
+def _append_history(store_dir: Path, record: dict) -> None:
+    hist_path = store_dir / ".history.jsonl"
+    hist_path.parent.mkdir(parents=True, exist_ok=True)
+    with hist_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
+
+
+def _pop_history(store_dir: Path) -> dict | None:
+    hist_path = store_dir / ".history.jsonl"
+    if not hist_path.is_file():
+        return None
+    lines = [ln for ln in hist_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        return None
+    last = json.loads(lines[-1])
+    remaining = "\n".join(lines[:-1]) + ("\n" if len(lines) > 1 else "")
+    _atomic_write(hist_path, remaining)
+    return last if isinstance(last, dict) else None
+
+
+def load_merged_entries(cwd: Path) -> list[dict]:
+    global_dir = resolve_global_dir()
+    project_root = find_project_root(cwd)
+    project_dir = (project_root / ".ykwim") if (project_root and (project_root / ".ykwim").is_dir()) else None
+
+    g_entries = _read_store_entries(global_dir)
+    p_entries = _read_store_entries(project_dir)
+
+    global_ids = {e["id"] for e in g_entries}
+    merged: dict[str, dict] = {}
+    for e in g_entries:
+        item = dict(e)
+        item["scope"] = "global"
+        item["overrides_global"] = False
+        merged[item["id"]] = item
+    for e in p_entries:
+        item = dict(e)
+        item["scope"] = "project"
+        item["overrides_global"] = item["id"] in global_ids
+        merged[item["id"]] = item
+    return list(merged.values())
+
+
+def render_context(cwd: Path) -> str:
+    cfg = load_effective_config(cwd)
+    if not cfg["enabled"]:
+        return ""
+    entries = load_merged_entries(cwd)
+    if not entries:
+        return ""
+    project_entries = [e for e in entries if e["scope"] == "project"]
+    global_entries = sorted(
+        [e for e in entries if e["scope"] == "global"],
+        key=lambda e: e.get("updated", ""),
+        reverse=True,
+    )
+    ordered = project_entries + global_entries
+    cap = cfg["max_injected_entries"]
+    shown = ordered[:cap]
+    omitted = len(ordered) - len(shown)
+
+    lines = ["YKWIM active meanings (apply when interpreting the user):"]
+    for e in shown:
+        tag = "[project] " if e["scope"] == "project" else ""
+        not_part = f" (not: {e['not_mean']})" if e.get("not_mean") else ""
+        lines.append(f'- {tag}"{e["trigger"]}" -> {e["mean"]}{not_part}')
+    if omitted > 0:
+        lines.append(f"...and {omitted} more in {cfg['global_dir'] / 'meanings.md'}")
+    return "\n".join(lines) + "\n"
+
+
+def _upsert_entry(store_dir: Path, new_entry: dict, action: str = "add") -> dict | None:
+    entries = _read_store_entries(store_dir)
+    before = None
+    replaced = False
+    for idx, existing in enumerate(entries):
+        if existing["id"] == new_entry["id"]:
+            before = dict(existing)
+            entries[idx] = new_entry
+            replaced = True
+            break
+    if not replaced:
+        entries.append(new_entry)
+    _append_history(
+        store_dir,
+        {
+            "action": "update" if replaced else action,
+            "id": new_entry["id"],
+            "before": before,
+            "after": new_entry,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        },
+    )
+    _write_store_entries(store_dir, entries)
+    return before
+
+
+def _remove_entry(store_dir: Path, entry_id: str) -> dict | None:
+    entries = _read_store_entries(store_dir)
+    before = None
+    remaining: list[dict] = []
+    for existing in entries:
+        if existing["id"] == entry_id:
+            before = dict(existing)
+        else:
+            remaining.append(existing)
+    if before is None:
+        return None
+    _append_history(
+        store_dir,
+        {
+            "action": "remove",
+            "id": entry_id,
+            "before": before,
+            "after": None,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        },
+    )
+    _write_store_entries(store_dir, remaining)
+    return before
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     cwd = Path(args.cwd) if args.cwd else Path.cwd()
     target = _init_store(args.scope, cwd, shared=args.shared)
@@ -248,6 +523,8 @@ def cmd_init(args: argparse.Namespace) -> int:
 def cmd_status(args: argparse.Namespace) -> int:
     cwd = Path(args.cwd) if args.cwd else Path.cwd()
     cfg = load_effective_config(cwd)
+    g_count = len(_read_store_entries(cfg["global_dir"]))
+    p_count = len(_read_store_entries(cfg["project_dir"]))
     payload = {
         "enabled": cfg["enabled"],
         "enabled_source": cfg["enabled_source"],
@@ -255,7 +532,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         "max_injected_entries": cfg["max_injected_entries"],
         "global_dir": str(cfg["global_dir"]),
         "global_initialized": cfg["global_initialized"],
+        "global_entries": g_count,
         "project_dir": str(cfg["project_dir"]) if cfg["project_dir"] else None,
+        "project_entries": p_count,
         "project_tracked_shared": cfg["project_tracked_shared"],
     }
     if args.json:
@@ -263,10 +542,13 @@ def cmd_status(args: argparse.Namespace) -> int:
     else:
         state = "ON" if payload["enabled"] else "OFF"
         print(f"YKWIM: {state} (source: {payload['enabled_source']}, mode: {payload['capture_mode']})")
-        print(f"Global store: {payload['global_dir']} ({'initialized' if payload['global_initialized'] else 'not initialized'})")
+        print(
+            f"Global store: {payload['global_dir']} "
+            f"({'initialized' if payload['global_initialized'] else 'not initialized'}, {g_count} entries)"
+        )
         if payload["project_dir"]:
             tracked = " [git-tracked shared]" if payload["project_tracked_shared"] else ""
-            print(f"Project store: {payload['project_dir']}{tracked}")
+            print(f"Project store: {payload['project_dir']} ({p_count} entries){tracked}")
         else:
             print("Project store: none")
     return 0
@@ -277,6 +559,114 @@ def cmd_toggle(args: argparse.Namespace, enabled: bool) -> int:
     target = _set_enabled(enabled, args.scope, cwd)
     state = "ON" if enabled else "OFF"
     print(f"YKWIM switched {state} ({args.scope}: {target})")
+    return 0
+
+
+def cmd_add(args: argparse.Namespace) -> int:
+    cwd = Path(args.cwd) if args.cwd else Path.cwd()
+    store_dir = _init_store(args.scope, cwd)
+    trigger = _sanitize_field(args.trigger)
+    mean = _sanitize_field(args.mean)
+    not_mean = _sanitize_field(args.not_mean or "")
+    entry_id = slugify(args.id if args.id else trigger)
+    category = _normalize_category(args.category)
+    entry = {
+        "id": entry_id,
+        "category": category,
+        "trigger": trigger,
+        "mean": mean,
+        "not_mean": not_mean,
+        "updated": datetime.date.today().isoformat(),
+        "source": _sanitize_field(args.source or "live-correction"),
+    }
+    before = _upsert_entry(store_dir, entry)
+    verb = "updated" if before else "saved"
+    print(f'YKWIM {verb} ({args.scope}): "{entry["trigger"]}" -> {entry["mean"]} [id: {entry_id}]')
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    cwd = Path(args.cwd) if args.cwd else Path.cwd()
+    if args.scope == "all":
+        items = load_merged_entries(cwd)
+    else:
+        store_dir = _store_dir_for(args.scope, cwd, create=False)
+        items = [
+            {**e, "scope": args.scope, "overrides_global": False}
+            for e in _read_store_entries(store_dir)
+        ]
+    if args.json:
+        print(json.dumps(items, indent=2))
+        return 0
+    if not items:
+        print("No YKWIM meanings saved.")
+        return 0
+    for e in items:
+        tag = f"[{e['scope']}]"
+        not_part = f" (not: {e['not_mean']})" if e.get("not_mean") else ""
+        print(f'{tag} {e["id"]}: "{e["trigger"]}" -> {e["mean"]}{not_part}')
+    return 0
+
+
+def cmd_remove(args: argparse.Namespace) -> int:
+    cwd = Path(args.cwd) if args.cwd else Path.cwd()
+    store_dir = _store_dir_for(args.scope, cwd, create=False)
+    if not store_dir:
+        print(f"Entry '{args.id}' not found in {args.scope} store.", file=sys.stderr)
+        return 1
+    removed = _remove_entry(store_dir, args.id)
+    if removed is None:
+        print(f"Entry '{args.id}' not found in {args.scope} store.", file=sys.stderr)
+        return 1
+    print(f'YKWIM removed ({args.scope}): "{removed["trigger"]}" [id: {removed["id"]}]')
+    return 0
+
+
+def cmd_move(args: argparse.Namespace) -> int:
+    cwd = Path(args.cwd) if args.cwd else Path.cwd()
+    src_scope = "project" if args.to == "global" else "global"
+    src_dir = _store_dir_for(src_scope, cwd, create=False)
+    if not src_dir:
+        print(f"Entry '{args.id}' not found in {src_scope} store.", file=sys.stderr)
+        return 1
+    removed = _remove_entry(src_dir, args.id)
+    if removed is None:
+        print(f"Entry '{args.id}' not found in {src_scope} store.", file=sys.stderr)
+        return 1
+    dst_dir = _init_store(args.to, cwd)
+    moved = dict(removed)
+    moved["updated"] = datetime.date.today().isoformat()
+    _upsert_entry(dst_dir, moved, action="move")
+    print(f'YKWIM moved "{moved["trigger"]}" [id: {moved["id"]}] from {src_scope} to {args.to}')
+    return 0
+
+
+def cmd_undo(args: argparse.Namespace) -> int:
+    cwd = Path(args.cwd) if args.cwd else Path.cwd()
+    store_dir = _store_dir_for(args.scope, cwd, create=False)
+    if not store_dir:
+        print(f"Nothing to undo in {args.scope} store.", file=sys.stderr)
+        return 1
+    record = _pop_history(store_dir)
+    if record is None:
+        print(f"Nothing to undo in {args.scope} store.", file=sys.stderr)
+        return 1
+    entries = _read_store_entries(store_dir)
+    entry_id = record.get("id")
+    before = record.get("before")
+    remaining = [e for e in entries if e["id"] != entry_id]
+    if isinstance(before, dict):
+        remaining.append(before)
+    _write_store_entries(store_dir, remaining)
+    print(f"YKWIM undid {record.get('action', 'change')} for '{entry_id}' ({args.scope})")
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    cwd = Path(args.cwd) if args.cwd else Path.cwd()
+    output = render_context(cwd)
+    if output:
+        sys.stdout.write(output)
     return 0
 
 
@@ -304,6 +694,44 @@ def build_parser() -> argparse.ArgumentParser:
     p_off.add_argument("--scope", choices=("global", "project"), default="global")
     p_off.add_argument("--cwd", help="Working directory for project discovery")
     p_off.set_defaults(func=lambda a: cmd_toggle(a, False))
+
+    p_add = sub.add_parser("add", help="Add or update a YKWIM meaning")
+    p_add.add_argument("--trigger", required=True, help="Phrase or situation trigger")
+    p_add.add_argument("--mean", required=True, help="What the user really means")
+    p_add.add_argument("--not-mean", default="", help="What NOT to do")
+    p_add.add_argument("--category", default=CATEGORIES[0], help="Category heading")
+    p_add.add_argument("--scope", choices=("global", "project"), default="global")
+    p_add.add_argument("--id", help="Optional slug ID")
+    p_add.add_argument("--source", default="live-correction", help="Origin of this meaning")
+    p_add.add_argument("--cwd", help="Working directory for project discovery")
+    p_add.set_defaults(func=cmd_add)
+
+    p_list = sub.add_parser("list", help="List saved YKWIM meanings")
+    p_list.add_argument("--scope", choices=("all", "global", "project"), default="all")
+    p_list.add_argument("--cwd", help="Working directory for project discovery")
+    p_list.add_argument("--json", action="store_true", help="Output JSON")
+    p_list.set_defaults(func=cmd_list)
+
+    p_remove = sub.add_parser("remove", help="Remove a YKWIM meaning by ID")
+    p_remove.add_argument("--id", required=True, help="Entry slug ID")
+    p_remove.add_argument("--scope", choices=("global", "project"), default="global")
+    p_remove.add_argument("--cwd", help="Working directory for project discovery")
+    p_remove.set_defaults(func=cmd_remove)
+
+    p_move = sub.add_parser("move", help="Move an entry between global and project stores")
+    p_move.add_argument("--id", required=True, help="Entry slug ID")
+    p_move.add_argument("--to", choices=("global", "project"), required=True, help="Target scope")
+    p_move.add_argument("--cwd", help="Working directory for project discovery")
+    p_move.set_defaults(func=cmd_move)
+
+    p_undo = sub.add_parser("undo", help="Undo the last store mutation")
+    p_undo.add_argument("--scope", choices=("global", "project"), default="global")
+    p_undo.add_argument("--cwd", help="Working directory for project discovery")
+    p_undo.set_defaults(func=cmd_undo)
+
+    p_render = sub.add_parser("render", help="Output compact prompt context for active meanings")
+    p_render.add_argument("--cwd", help="Working directory for project discovery")
+    p_render.set_defaults(func=cmd_render)
 
     return parser
 
