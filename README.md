@@ -43,6 +43,7 @@ Use `skills@latest` so the CLI automatically skips project-only targets (like Pr
 | :--- | :--- | :--- |
 | **`brand-handle-scout`** | Brainstorm non-generic project names, check standard-priced `.com` availability, detect iOS App Store title collisions via Apple's iTunes Search API, verify handle parity across a selectable social platform checklist, and prepare gated launch packets. | [README](./Skills/brand-handle-scout/README.md) · [SKILL.md](./Skills/brand-handle-scout/SKILL.md) |
 | **`dj-music-cleanup`** | Organize Rekordbox playlists from XML, review DJ imports, clean up credits and mix names, research genres and apply approved tags in Apple Music on macOS. | [README](./Skills/dj-music-cleanup/README.md) · [SKILL.md](./Skills/dj-music-cleanup/SKILL.md) |
+| **`ykwim`** | You Know What I Mean — learn from user corrections across sessions with hybrid auto-save/confirm capture, layered private Markdown memory, read-only multi-harness transcript mining, and optional `SessionStart` adapters. | [README](./Skills/ykwim/README.md) · [SKILL.md](./Skills/ykwim/SKILL.md) |
 
 ### Install DJ Music Cleanup
 
@@ -51,6 +52,14 @@ npx skills@latest add lyricsandbeats/Gill-Skills --skill dj-music-cleanup -g
 ```
 
 For Claude ZIP upload, Claude Code, Gemini CLI, Antigravity and other targets, use the [multi-agent installer](./Skills/dj-music-cleanup/README.md#choose-your-agents). Start with “Use $dj-music-cleanup setup.” Live Apple Music editing requires macOS, Apple Music and Python 3.11+. You can also review an exported track list.
+
+### Install You Know What I Mean (`ykwim`)
+
+```bash
+npx skills@latest add lyricsandbeats/Gill-Skills --skill ykwim -g
+```
+
+Zero-dependency Python 3.10+ helper CLI and optional harness adapters (`claude-code`, `antigravity`, `codex`, `gemini-cli`) are bundled inside [`Skills/ykwim/`](./Skills/ykwim/README.md).
 
 ---
 
@@ -83,9 +92,15 @@ gill-skills/
 ├── README.md
 └── Skills/
     ├── dj-music-cleanup/  # Instructions, preferences and Apple Music helper
-    └── brand-handle-scout/
-        ├── SKILL.md     # Core Agent Skill instructions and workflow
-        └── README.md    # Detailed usage, examples, and optional API/MCP setup
+    ├── brand-handle-scout/
+    │   ├── SKILL.md     # Core Agent Skill instructions and workflow
+    │   └── README.md    # Detailed usage, examples, and optional API/MCP setup
+    └── ykwim/
+        ├── SKILL.md     # Core Agent Skill instructions and hybrid capture rules
+        ├── README.md    # Install, setup, mining, toggle, and adapter docs
+        ├── references/  # Capture rubric and setup/onboarding workflow
+        ├── scripts/     # Zero-dependency Python CLI and transcript miner
+        └── adapters/    # Optional session-start snippets and setup-adapter.sh
 ```
 
 ## Adding a New Skill
