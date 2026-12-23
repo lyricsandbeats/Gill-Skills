@@ -670,6 +670,36 @@ def cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mine(args: argparse.Namespace) -> int:
+    script_dir = str(Path(__file__).resolve().parent)
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import ykwim_mine
+
+    paths = [Path(p) for p in args.path] if args.path else None
+    candidates = ykwim_mine.mine_transcripts(
+        paths=paths,
+        auto=args.auto,
+        harness=args.harness,
+        limit=args.limit,
+        days=args.days,
+    )
+    if args.json:
+        print(json.dumps(candidates, indent=2))
+        return 0
+    if not candidates:
+        print("No candidate corrections found.")
+        return 0
+    print(f"Found {len(candidates)} candidate correction(s):\n")
+    for idx, c in enumerate(candidates, 1):
+        print(f"### {idx}. [{c['harness']}] cue: `{c['matched_cue']}`")
+        print(f"- **Source:** `{c['source_file']}`")
+        if c.get("prior_assistant"):
+            print(f"- **Prior assistant:** {c['prior_assistant']}")
+        print(f"- **User correction:** {c['user_correction']}\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ykwim", description="You Know What I Mean (YKWIM) local store CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -732,6 +762,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_render = sub.add_parser("render", help="Output compact prompt context for active meanings")
     p_render.add_argument("--cwd", help="Working directory for project discovery")
     p_render.set_defaults(func=cmd_render)
+
+    p_mine = sub.add_parser("mine", help="Read-only scan of past transcripts for candidate corrections")
+    p_mine.add_argument("--auto", action="store_true", help="Auto-discover local harness transcript stores")
+    p_mine.add_argument("--path", action="append", default=[], help="Explicit file or directory path (repeatable)")
+    p_mine.add_argument(
+        "--harness",
+        choices=("claude-code", "codex", "gemini-cli", "antigravity", "generic"),
+        help="Optional harness format hint",
+    )
+    p_mine.add_argument("--limit", type=int, default=30, help="Maximum candidates to return")
+    p_mine.add_argument("--days", type=int, default=90, help="Only scan files modified within N days")
+    p_mine.add_argument("--json", action="store_true", help="Output JSON")
+    p_mine.set_defaults(func=cmd_mine)
 
     return parser
 
